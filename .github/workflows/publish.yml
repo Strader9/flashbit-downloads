@@ -1,0 +1,25 @@
+name: Publish verified desktop download
+on:
+  repository_dispatch:
+    types: [publish-desktop-v1]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and release Windows installer
+        env:
+          SOURCE: ${{ github.event.client_payload.url }}
+          DIGEST: ${{ github.event.client_payload.sha256 }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$SOURCE"
+          [[ "$SOURCE" == https://release-assets.githubusercontent.com/* ]]
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          file=flashbit-1.0.0-windows-x64.exe
+          curl --fail --silent --show-error --location --retry 2 "$SOURCE" --output "$file"
+          echo "$DIGEST  $file" | sha256sum --check
+          gh release create desktop-v1.0.0 "$file" --title "flashbit Desktop 1.0.0 · Windows x64" --notes "Private notebook, public-post snapshots and offline multilingual idea search. Unsigned Windows x64 per-user installer. Mobile PWA: https://flashbit.mingstrader.workers.dev"
